@@ -3,8 +3,6 @@ import 'package:testapiprj/cart/data/models/cart_model.dart';
 
 import 'package:testapiprj/cart/domain/entities/cart.dart';
 
-late Box cartBox;
-
 abstract class CartLocalDatasource {
   List<Cart> getCartList();
   Future<void> addToCart(CartModel cart);
@@ -12,10 +10,12 @@ abstract class CartLocalDatasource {
 }
 
 class CartLocalDatasourceImpl implements CartLocalDatasource {
+  final Box _cartBox;
+  CartLocalDatasourceImpl(this._cartBox);
   @override
   Future<void> addToCart(CartModel cart) async {
     try {
-      await cartBox.put(cart.id, cart);
+      await _cartBox.put(cart.id, cart);
     } catch (e) {
       throw Exception(e);
     }
@@ -25,7 +25,7 @@ class CartLocalDatasourceImpl implements CartLocalDatasource {
   List<Cart> getCartList() {
     // TODO: implement getCartList
     try {
-      return cartBox.values.toList() as List<Cart>;
+      return _cartBox.values.toList() as List<Cart>;
     } catch (e) {
       throw Exception(e);
     }
@@ -34,7 +34,7 @@ class CartLocalDatasourceImpl implements CartLocalDatasource {
   @override
   Future<void> removeFromCart(int id) async {
     try {
-      await cartBox.delete(id);
+      await _cartBox.delete(id);
     } catch (e) {
       throw Exception(e);
     }

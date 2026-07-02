@@ -38,7 +38,6 @@ class CategoryListPage extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             } else if (state is CategorySuccess) {
               final categories = state.listCategory;
-              context.read<ProductCubit>().categories = categories;
               return ListView.builder(
                 padding: EdgeInsets.only(bottom: 80),
                 itemCount: categories.length,

@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:testapiprj/base/base_usecase.dart';
+import 'package:testapiprj/base/params/get_products_param.dart';
 import 'package:testapiprj/category/domain/entities/category.dart';
 
 import 'package:testapiprj/exception/unauthorized_exception.dart';
@@ -7,6 +10,7 @@ import 'package:testapiprj/product/data/dto/create_production_dto.dart';
 import 'package:testapiprj/product/data/dto/update_production_dto.dart';
 import 'package:testapiprj/product/domain/entities/product.dart';
 import 'package:testapiprj/product/domain/usecases/add_product_usecase.dart';
+import 'package:testapiprj/product/domain/usecases/get_category_usecase.dart';
 import 'package:testapiprj/product/domain/usecases/get_product_usecase.dart';
 import 'package:testapiprj/product/domain/usecases/remove_product_usecase.dart';
 import 'package:testapiprj/product/domain/usecases/update_product_usecase.dart';
@@ -17,6 +21,7 @@ class ProductCubit extends Cubit<ProductState> {
   final GetProductUseCase _getProductUseCase;
   final UpdateProductUseCase _updateProductUseCase;
   final RemoveProductUseCase _removeProductUseCase;
+  final GetCategoryUseCase _getCategoryUseCase;
   final nameProductController = TextEditingController();
   final codeProductController = TextEditingController();
   final priceProductController = TextEditingController();
@@ -39,6 +44,7 @@ class ProductCubit extends Cubit<ProductState> {
     required this._getProductUseCase,
     required this._updateProductUseCase,
     required this._removeProductUseCase,
+    required this._getCategoryUseCase,
   }) : super(ProductInitial()) {
     scrollController.addListener(_onScroll);
   }
@@ -94,12 +100,26 @@ class ProductCubit extends Cubit<ProductState> {
     imageProductController.text = "";
   }
 
+  void loadCategoriesList() async {
+    emit(ProductLoading());
+    try {
+      categories = await _getCategoryUseCase(const NoParams());
+      emit(ProductCategorySuccess());
+    } on UnauthorizedException {
+      emit(ProductUnauthorized());
+    } catch (e) {
+      emit(ProductFailed(e.toString()));
+    }
+  }
+
   void loadProductLists({int? selectedCategoryId}) async {
     emit(ProductLoading());
     try {
       _page = 1;
       _hasMore = true;
-      final productsList = await _getProductUseCase(page: _page, limit: _limit);
+      final productsList = await _getProductUseCase(
+        GetProductParams(page: _page, limit: _limit),
+      );
       if (productsList.isEmpty) {
         emit(ProductEmpty(selectedCategory: selectedCategory));
         return;
@@ -130,7 +150,9 @@ class ProductCubit extends Cubit<ProductState> {
     _isLoadingMore = true;
     try {
       _page++;
-      final productsList = await _getProductUseCase(page: _page, limit: _limit);
+      final productsList = await _getProductUseCase(
+        GetProductParams(page: _page, limit: _limit),
+      );
       if (productsList.isEmpty) {
         _hasMore = false;
       } else {

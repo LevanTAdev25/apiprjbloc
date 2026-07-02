@@ -56,7 +56,8 @@ class ProductListPage extends StatelessWidget {
                 current is ProductLoading ||
                 current is ProductSuccess ||
                 current is ProductEmpty ||
-                current is ProductFailed,
+                current is ProductFailed ||
+                current is ProductCategorySuccess,
             builder: (context, state) {
               final categories = context.read<ProductCubit>().categories;
               return Container(
