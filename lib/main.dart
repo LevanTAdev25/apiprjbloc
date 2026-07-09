@@ -45,13 +45,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => sl<CartCubit>()..getCartList()),
-        BlocProvider(create: (context) => sl<BottomTabBarCubit>()),
-        BlocProvider(create: (context) => sl<ProductCubit>()),
         BlocProvider<LoginCubit>(
           create: (context) => sl<LoginCubit>()..isLoggedIn(),
         ),
-        BlocProvider<CategoryCubit>(create: (context) => sl<CategoryCubit>()),
       ],
       child: MaterialApp(
         home: Scaffold(

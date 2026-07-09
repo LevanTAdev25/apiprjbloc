@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:testapiprj/base/base_usecase.dart';
 import 'package:testapiprj/login/data/datasources/login_local_datasource.dart';
@@ -11,11 +12,20 @@ class LoginCubit extends Cubit<LoginState> {
   final LoginUseCase _loginUseCase;
   final CheckLoginUseCase _checkLoginUseCase;
   final LogoutUseCase _logoutUseCase;
+  final usernameController = TextEditingController();
+  final passwordController = TextEditingController();
   LoginCubit({
     required this._loginUseCase,
     required this._checkLoginUseCase,
     required this._logoutUseCase,
   }) : super(LoginInitial());
+  @override
+  Future<void> Close() {
+    usernameController.dispose();
+    passwordController.dispose();
+    return super.close();
+  }
+
   void isLoggedIn() async {
     final checkLoggedIn = await _checkLoginUseCase(const NoParams());
     if (checkLoggedIn != null) {
