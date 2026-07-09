@@ -1,5 +1,5 @@
 import 'package:hive/hive.dart';
-part 'auth.g.dart';
+part 'token.g.dart';
 
 @HiveType(typeId: 0)
 class Token {

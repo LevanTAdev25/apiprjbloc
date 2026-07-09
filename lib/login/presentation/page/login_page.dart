@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:testapiprj/cart/presentation/bloc/cart_cubit.dart';
 import 'package:testapiprj/category/presentation/bloc/category_cubit.dart';
+import 'package:testapiprj/dependencies/get_it_config.dart';
 import 'package:testapiprj/login/presentation/bloc/login_cubit.dart';
 import 'package:testapiprj/login/presentation/bloc/login_state.dart';
+import 'package:testapiprj/navigation/bottom_tab_bar/bloc/bottom_tab_bar_cubit.dart';
 import 'package:testapiprj/navigation/home/home.dart';
 import 'package:testapiprj/product/presentation/bloc/product_cubit.dart';
 
 class FormLogin extends StatelessWidget {
-  final usernameController = TextEditingController();
-  final passwordController = TextEditingController();
   @override
   Widget build(BuildContext context) {
     // TODO: implement build
@@ -23,7 +24,7 @@ class FormLogin extends StatelessWidget {
             return null;
           },
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          controller: usernameController,
+          controller: context.read<LoginCubit>().usernameController,
           decoration: InputDecoration(
             contentPadding: EdgeInsets.all(10),
             border: OutlineInputBorder(
@@ -42,7 +43,7 @@ class FormLogin extends StatelessWidget {
           },
           autovalidateMode: AutovalidateMode.onUserInteraction,
           obscureText: true,
-          controller: passwordController,
+          controller: context.read<LoginCubit>().passwordController,
           decoration: InputDecoration(
             contentPadding: EdgeInsets.all(10),
             border: OutlineInputBorder(
@@ -53,8 +54,8 @@ class FormLogin extends StatelessWidget {
         ElevatedButton(
           onPressed: () {
             context.read<LoginCubit>().loginToMainApp(
-              username: usernameController.text,
-              password: passwordController.text,
+              username: context.read<LoginCubit>().usernameController.text,
+              password: context.read<LoginCubit>().passwordController.text,
             );
           },
           child: const Text("Dang nhap"),
@@ -84,10 +85,20 @@ class LoginPage extends StatelessWidget {
             child: BlocConsumer<LoginCubit, LoginState>(
               listener: (context, state) {
                 if (state is LoginSuccess || state is IsLoggedIn) {
-                  context.read<CategoryCubit>().loadCategoriesList();
-                  context.read<ProductCubit>().loadProductLists();
                   Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (context) => HomeScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => MultiBlocProvider(
+                        providers: [
+                          BlocProvider<BottomTabBarCubit>(
+                            create: (context) => sl<BottomTabBarCubit>(),
+                          ),
+                          BlocProvider.value(
+                            value: context.read<LoginCubit>(),
+                          ),
+                        ],
+                        child: HomeScreen(),
+                      ),
+                    ),
                   );
                 }
 

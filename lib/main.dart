@@ -11,7 +11,7 @@ import 'package:testapiprj/category/domain/entities/category.dart';
 import 'package:testapiprj/category/presentation/bloc/category_cubit.dart';
 import 'package:testapiprj/dependencies/get_it_config.dart';
 import 'package:testapiprj/login/data/datasources/login_local_datasource.dart';
-import 'package:testapiprj/login/domain/entities/auth.dart';
+import 'package:testapiprj/login/domain/entities/token.dart';
 
 import 'package:testapiprj/login/presentation/bloc/login_cubit.dart';
 import 'package:testapiprj/login/presentation/page/login_page.dart';
@@ -24,9 +24,6 @@ void main() async {
   Hive.registerAdapter(TokenAdapter());
   Hive.registerAdapter(CategoryAdapter());
   Hive.registerAdapter(CartModelAdapter());
-  categoryBox = await Hive.openBox<Category>('categories');
-  authBox = await Hive.openBox<Token>("session");
-  cartBox = await Hive.openBox<CartModel>("cart");
   await initDependencies();
   runApp(const MyApp());
 }
@@ -48,13 +45,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => sl<CartCubit>()..getCartList()),
-        BlocProvider(create: (context) => sl<BottomTabBarCubit>()),
-        BlocProvider(create: (context) => sl<ProductCubit>()),
         BlocProvider<LoginCubit>(
           create: (context) => sl<LoginCubit>()..isLoggedIn(),
         ),
-        BlocProvider<CategoryCubit>(create: (context) => sl<CategoryCubit>()),
       ],
       child: MaterialApp(
         home: Scaffold(

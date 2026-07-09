@@ -1,12 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:testapiprj/dependencies/get_it_config.dart';
 import 'package:testapiprj/login/data/datasources/login_local_datasource.dart';
-import 'package:testapiprj/login/domain/entities/auth.dart';
+import 'package:testapiprj/login/domain/entities/token.dart';
 
 class AuthInterceptor extends Interceptor {
+  final LoginLocalDatasource _loginLocalDatasource = sl<LoginLocalDatasource>();
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // TODO: implement onRequest
-    final Token? token = authBox.get('access_token');
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    final Token? token = await _loginLocalDatasource.getToken();
 
     if (token != null && token.token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer ${token.token}';
@@ -16,10 +20,10 @@ class AuthInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
     // TODO: implement onError
     if (err.response?.statusCode == 401) {
-      authBox.delete('access_token');
+      await _loginLocalDatasource.deleteToken();
     }
     handler.next(err);
   }

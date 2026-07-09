@@ -35,9 +35,15 @@ class ProductListPage extends StatelessWidget {
                   isLabelVisible: true,
                   child: IconButton(
                     onPressed: () {
-                      context.read<CartCubit>().getCartList();
+                      final cartCubit = context.read<CartCubit>();
+                      cartCubit.getCartList();
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (context) => CartPage()),
+                        MaterialPageRoute(
+                          builder: (context) => BlocProvider.value(
+                            value: cartCubit,
+                            child: CartPage(),
+                          ),
+                        ),
                       );
                     },
                     icon: Icon(Icons.shopping_cart),
@@ -56,7 +62,8 @@ class ProductListPage extends StatelessWidget {
                 current is ProductLoading ||
                 current is ProductSuccess ||
                 current is ProductEmpty ||
-                current is ProductFailed,
+                current is ProductFailed ||
+                current is ProductCategorySuccess,
             builder: (context, state) {
               final categories = context.read<ProductCubit>().categories;
               return Container(
@@ -184,11 +191,16 @@ class ProductListPage extends StatelessWidget {
                               title: Text(products[index].name),
 
                               onTap: () {
-                                context.read<ProductCubit>().intentProductData =
+                                final productCubit = context
+                                    .read<ProductCubit>();
+                                productCubit.intentProductData =
                                     products[index];
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (context) => DetailProductPage(),
+                                    builder: (context) => BlocProvider.value(
+                                      value: productCubit,
+                                      child: DetailProductPage(),
+                                    ),
                                   ),
                                 );
                               },
@@ -198,16 +210,19 @@ class ProductListPage extends StatelessWidget {
                                   IconButton(
                                     icon: Icon(Icons.edit),
                                     onPressed: () {
-                                      context
-                                          .read<ProductCubit>()
-                                          .updateDataController(
-                                            products[index],
-                                          );
+                                      final productCubit = context
+                                          .read<ProductCubit>();
+                                      productCubit.updateDataController(
+                                        products[index],
+                                      );
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
                                           builder: (context) =>
-                                              UpdateProductPage(),
+                                              BlocProvider.value(
+                                                value: productCubit,
+                                                child: UpdateProductPage(),
+                                              ),
                                         ),
                                       );
                                     },
@@ -255,13 +270,16 @@ class ProductListPage extends StatelessWidget {
       floatingActionButton: FloatingActionButton(
         heroTag: "addProduct",
         onPressed: () {
-          context.read<ProductCubit>().clearController();
-          Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (context) => AddProductPage()));
-          if (!context.mounted) {
-            return;
-          }
+          final productCubit = context.read<ProductCubit>();
+          productCubit.clearController();
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => BlocProvider.value(
+                value: productCubit,
+                child: AddProductPage(),
+              ),
+            ),
+          );
         },
         child: Icon(Icons.add),
       ),

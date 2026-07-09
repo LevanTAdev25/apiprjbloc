@@ -8,9 +8,9 @@ import 'package:testapiprj/dependencies/product_dependencies.dart';
 final sl = GetIt.instance;
 
 Future<void> initDependencies() async {
-  initLoginDependencies(sl);
+  await initLoginDependencies(sl);
   initCategoryDependencies(sl);
   initProductDependencies(sl);
-  initCartDependencies(sl);
+  await initCartDependencies(sl);
   initNavigationDependencies(sl);
 }

@@ -67,3 +67,5 @@ class ProductFailed extends ProductState {
   final String? message;
   ProductFailed(this.message);
 }
+
+class ProductCategorySuccess extends ProductState {}

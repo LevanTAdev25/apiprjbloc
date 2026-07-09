@@ -3,6 +3,7 @@ import 'package:testapiprj/product/data/datasources/product_remote_datasource.da
 import 'package:testapiprj/product/data/repositories/product_repository_impl.dart';
 import 'package:testapiprj/product/domain/repositories/product_repository.dart';
 import 'package:testapiprj/product/domain/usecases/add_product_usecase.dart';
+import 'package:testapiprj/product/domain/usecases/get_category_usecase.dart';
 import 'package:testapiprj/product/domain/usecases/get_product_usecase.dart';
 import 'package:testapiprj/product/domain/usecases/remove_product_usecase.dart';
 import 'package:testapiprj/product/domain/usecases/update_product_usecase.dart';
@@ -27,12 +28,16 @@ void initProductDependencies(GetIt sl) {
   sl.registerLazySingleton<RemoveProductUseCase>(
     () => RemoveProductUseCase(sl<ProductRepository>()),
   );
+  sl.registerLazySingleton<GetCategoryUseCase>(
+    () => GetCategoryUseCase(sl<ProductRepository>()),
+  );
   sl.registerFactory<ProductCubit>(
     () => ProductCubit(
       addProductUseCase: sl<AddProductUseCase>(),
       getProductUseCase: sl<GetProductUseCase>(),
       updateProductUseCase: sl<UpdateProductUseCase>(),
       removeProductUseCase: sl<RemoveProductUseCase>(),
+      getCategoryUseCase: sl<GetCategoryUseCase>(),
     ),
   );
 }

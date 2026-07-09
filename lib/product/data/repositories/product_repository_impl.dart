@@ -1,3 +1,4 @@
+import 'package:testapiprj/category/domain/entities/category.dart';
 import 'package:testapiprj/product/data/datasources/product_remote_datasource.dart';
 import 'package:testapiprj/product/data/dto/create_production_dto.dart';
 import 'package:testapiprj/product/data/dto/update_production_dto.dart';
@@ -33,5 +34,10 @@ class ProductRepositoryImpl extends ProductRepository {
   @override
   Future<void> updateProduct(UpdateProductionDto product) async {
     await _productRemoteDatasource.updateProduct(product);
+  }
+
+  @override
+  Future<List<Category>> getCategoriesList() async {
+    return await _productRemoteDatasource.getCategoriesList();
   }
 }
