@@ -22,13 +22,15 @@ class CartModelAdapter extends TypeAdapter<CartModel> {
       price: fields[2] as double,
       category: fields[3] as Category,
       image: fields[4] as String,
+      quantity: fields[5] as int,
+      stock: fields[6] as int,
     );
   }
 
   @override
   void write(BinaryWriter writer, CartModel obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -38,7 +40,11 @@ class CartModelAdapter extends TypeAdapter<CartModel> {
       ..writeByte(3)
       ..write(obj.category)
       ..writeByte(4)
-      ..write(obj.image);
+      ..write(obj.image)
+      ..writeByte(5)
+      ..write(obj.quantity)
+      ..writeByte(6)
+      ..write(obj.stock);
   }
 
   @override

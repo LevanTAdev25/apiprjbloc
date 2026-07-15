@@ -1,14 +1,13 @@
-sealed class LoginState {}
+enum LoginStatus { initial, loading, success, failure, isLoggedIn }
 
-class LoginInitial extends LoginState {}
-
-class LoginLoading extends LoginState {}
-
-class LoginSuccess extends LoginState {}
-
-class LoginFailed extends LoginState {
-  final String message;
-  LoginFailed(this.message);
+class LoginState {
+  final LoginStatus status;
+  final String errorMessage;
+  LoginState({required this.status, this.errorMessage = ""});
+  LoginState copyWith({LoginStatus? status, String? errorMessage}) {
+    return LoginState(
+      status: status ?? this.status,
+      errorMessage: errorMessage ?? this.errorMessage,
+    );
+  }
 }
-
-class IsLoggedIn extends LoginState {}

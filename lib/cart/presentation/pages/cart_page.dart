@@ -11,17 +11,17 @@ class CartPage extends StatelessWidget {
       appBar: AppBar(title: const Text("Danh sách giỏ hàng")),
       body: BlocBuilder<CartCubit, CartState>(
         builder: (context, state) {
-          if (state is Cartloading) {
+          if (state.status == CartStatus.loading) {
             return const CircularProgressIndicator();
-          } else if (state is CartSuccess) {
-            if (state.cartList.isEmpty) {
+          } else if (state.status == CartStatus.success) {
+            if (state.cartList!.isEmpty) {
               return Center(
                 child: const Text("Không có sản phẩm nào trong giỏ hàng"),
               );
             }
             final carts = state.cartList;
             return ListView.builder(
-              itemCount: carts.length,
+              itemCount: carts!.length,
               itemBuilder: (context, index) {
                 return Card(
                   elevation: 4,
@@ -45,6 +45,23 @@ class CartPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
+                          icon: Icon(Icons.remove),
+                          onPressed: () {
+                            context.read<CartCubit>().decreaseCart(
+                              carts[index],
+                            );
+                          },
+                        ),
+                        Text("${carts[index].quantity}"),
+                        IconButton(
+                          onPressed: () {
+                            context.read<CartCubit>().increaseCart(
+                              carts[index],
+                            );
+                          },
+                          icon: Icon(Icons.add),
+                        ),
+                        IconButton(
                           icon: Icon(Icons.delete),
                           onPressed: () {
                             context.read<CartCubit>().removeFromCart(
@@ -60,6 +77,49 @@ class CartPage extends StatelessWidget {
             );
           }
           return const Text("Danh sách trống");
+        },
+      ),
+      bottomNavigationBar: BlocBuilder<CartCubit, CartState>(
+        builder: (context, state) {
+          return Container(
+            height: 100,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.grey,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text("Tổng tiền"),
+                      Text(
+                        "${state.totalPrice}",
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                ElevatedButton(
+                  onPressed: () {
+                    // Thanh toán
+                  },
+                  child: const Text(
+                    "Thanh toán",
+                    style: TextStyle(color: Colors.black),
+                  ),
+                ),
+              ],
+            ),
+          );
         },
       ),
     );

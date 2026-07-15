@@ -14,13 +14,10 @@ class LoginCubit extends Cubit<LoginState> {
   final LogoutUseCase _logoutUseCase;
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
-  LoginCubit({
-    required this._loginUseCase,
-    required this._checkLoginUseCase,
-    required this._logoutUseCase,
-  }) : super(LoginInitial());
+  LoginCubit(this._loginUseCase, this._checkLoginUseCase, this._logoutUseCase)
+    : super(LoginState(status: LoginStatus.initial));
   @override
-  Future<void> Close() {
+  Future<void> close() {
     usernameController.dispose();
     passwordController.dispose();
     return super.close();
@@ -29,20 +26,20 @@ class LoginCubit extends Cubit<LoginState> {
   void isLoggedIn() async {
     final checkLoggedIn = await _checkLoginUseCase(const NoParams());
     if (checkLoggedIn != null) {
-      emit(IsLoggedIn());
+      emit(state.copyWith(status: LoginStatus.isLoggedIn));
     }
   }
 
   void logout() async {
+    emit(state.copyWith(status: LoginStatus.initial));
     await _logoutUseCase(const NoParams());
-    emit(LoginInitial());
   }
 
   Future<void> loginToMainApp({
     required String username,
     required String password,
   }) async {
-    emit(LoginLoading());
+    emit(state.copyWith(status: LoginStatus.loading));
     try {
       final response = await _loginUseCase(
         username: username,
@@ -50,16 +47,21 @@ class LoginCubit extends Cubit<LoginState> {
       );
       if (response.status == 200) {
         if (response.token.isNotEmpty) {
-          emit(LoginSuccess());
+          emit(state.copyWith(status: LoginStatus.success));
         } else {
           emit(
-            LoginFailed("Tài khoản hoặc mật khẩu không chính xác (Token rỗng)"),
+            state.copyWith(
+              status: LoginStatus.failure,
+              errorMessage:
+                  "Tài khoản hoặc mật khẩu không chính xác (Token rỗng)",
+            ),
           );
         }
       } else {
         emit(
-          LoginFailed(
-            response.token.isNotEmpty
+          state.copyWith(
+            status: LoginStatus.failure,
+            errorMessage: response.token.isNotEmpty
                 ? response.token
                 : "Đăng nhập thất bại. Vui lòng thử lại!",
           ),
@@ -68,8 +70,10 @@ class LoginCubit extends Cubit<LoginState> {
     } catch (e) {
       print("LỖI TẠI CUBIT: $e");
       emit(
-        LoginFailed(
-          "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối hoặc thông tin!",
+        state.copyWith(
+          status: LoginStatus.failure,
+          errorMessage:
+              "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối hoặc thông tin!",
         ),
       );
     }

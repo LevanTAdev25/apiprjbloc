@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:testapiprj/category/domain/entities/category.dart';
 
-import 'package:testapiprj/category/presentation/bloc/category_cubit.dart';
-
 import 'package:testapiprj/product/data/dto/create_production_dto.dart';
 
 import 'package:testapiprj/product/presentation/bloc/product_cubit.dart';
 import 'package:testapiprj/product/presentation/bloc/product_state.dart';
 
 class AddProductPage extends StatelessWidget {
-  final _addFormKey = GlobalKey<FormState>();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -18,7 +15,7 @@ class AddProductPage extends StatelessWidget {
       body: SingleChildScrollView(
         child: BlocListener<ProductCubit, ProductState>(
           listener: (context, state) {
-            if (state is ProductAddSuccess) {
+            if (state.status == ProductStatus.success) {
               ScaffoldMessenger.of(context)
                 ..removeCurrentSnackBar()
                 ..showSnackBar(
@@ -27,23 +24,24 @@ class AddProductPage extends StatelessWidget {
               context.read<ProductCubit>().loadProductLists();
               Navigator.pop(context);
             }
-            if (state is ProductAddFailed) {
+            if (state.status == ProductStatus.failure) {
               ScaffoldMessenger.of(context)
                 ..removeCurrentSnackBar()
-                ..showSnackBar(SnackBar(content: Text(state.message)));
+                ..showSnackBar(SnackBar(content: Text(state.errorMessage)));
             }
           },
           child: BlocBuilder<ProductCubit, ProductState>(
             buildWhen: (previous, current) =>
-                current is ProductAddLoading ||
-                current is ProductAddSuccess ||
-                current is ProductAddFailed ||
-                current is ProductFormChanged,
+                current.status == ProductStatus.loading ||
+                current.status == ProductStatus.success ||
+                current.status == ProductStatus.failure ||
+                current.status == ProductStatus.formChanged,
+
             builder: (context, state) {
-              final isLoading = state is ProductAddLoading;
+              final isLoading = state.status == ProductStatus.loading;
               final isEditable = !isLoading;
               return Form(
-                key: _addFormKey,
+                key: context.read<ProductCubit>().addFormKey,
                 child: Padding(
                   padding: EdgeInsets.all(10),
                   child: Column(
@@ -223,8 +221,12 @@ class AddProductPage extends StatelessWidget {
                         ),
                         onPressed: isLoading
                             ? null
-                            : () {
-                                if (_addFormKey.currentState!.validate()) {
+                            : () async {
+                                if (context
+                                    .read<ProductCubit>()
+                                    .addFormKey
+                                    .currentState!
+                                    .validate()) {
                                   final product = CreateProductionDto(
                                     id: 999,
                                     name: context
@@ -261,7 +263,7 @@ class AddProductPage extends StatelessWidget {
                                         .imageProductController
                                         .text,
                                   );
-                                  context.read<ProductCubit>().addProduct(
+                                  await context.read<ProductCubit>().addProduct(
                                     product,
                                   );
                                   context

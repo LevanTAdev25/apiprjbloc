@@ -11,24 +11,16 @@ import 'package:testapiprj/product/presentation/pages/product_list_page.dart';
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
-  final pages = [ProductListPage(), LogoutPage()];
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<CartCubit>(
-          create: (context) => sl<CartCubit>()..getCartList(),
-        ),
-        BlocProvider<ProductCubit>(
-          create: (context) =>
-              sl<ProductCubit>()..loadProductLists()..loadCategoriesList(),
-        ),
-        BlocProvider<CategoryCubit>(
-          create: (context) => sl<CategoryCubit>()..loadCategoriesList(),
-        ),
+        BlocProvider<CartCubit>(create: (context) => sl<CartCubit>()),
+        BlocProvider<ProductCubit>(create: (context) => sl<ProductCubit>()),
       ],
       child: BlocBuilder<BottomTabBarCubit, int>(
         builder: (context, state) {
+          final pages = [ProductListPage(), LogoutPage()];
           return Scaffold(
             body: IndexedStack(index: state, children: pages),
             bottomNavigationBar: NavigationBar(

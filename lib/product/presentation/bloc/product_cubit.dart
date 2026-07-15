@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:testapiprj/base/base_usecase.dart';
@@ -29,9 +28,12 @@ class ProductCubit extends Cubit<ProductState> {
   final descriptionProductController = TextEditingController();
   final imageProductController = TextEditingController();
   final scrollController = ScrollController();
+  final addFormKey = GlobalKey<FormState>();
+  final updateFormKey = GlobalKey<FormState>();
   List<Category> categories = [];
   Category? selectedCategory;
   int? selectedCategoryId;
+  int? _filterCategoryId;
   List<Product> _products = [];
   int _page = 1;
   final int _limit = 10;
@@ -39,13 +41,14 @@ class ProductCubit extends Cubit<ProductState> {
   bool _hasMore = true;
   int? currentId;
   Product? intentProductData;
-  ProductCubit({
-    required this._addProductUseCase,
-    required this._getProductUseCase,
-    required this._updateProductUseCase,
-    required this._removeProductUseCase,
-    required this._getCategoryUseCase,
-  }) : super(ProductInitial()) {
+  ProductCubit(
+    this._addProductUseCase,
+    this._getProductUseCase,
+    this._updateProductUseCase,
+    this._removeProductUseCase,
+    this._getCategoryUseCase,
+  ) : super(ProductState(status: ProductStatus.initial)) {
+    initLoadList();
     scrollController.addListener(_onScroll);
   }
 
@@ -57,8 +60,14 @@ class ProductCubit extends Cubit<ProductState> {
     stockProductController.dispose();
     descriptionProductController.dispose();
     imageProductController.dispose();
+    scrollController.removeListener(_onScroll);
     scrollController.dispose();
     return super.close();
+  }
+
+  Future<void> initLoadList() async {
+    await loadProductLists();
+    await loadCategoriesList();
   }
 
   void _onScroll() {
@@ -70,19 +79,20 @@ class ProductCubit extends Cubit<ProductState> {
 
   void changeCategory(Category? value) {
     selectedCategory = value;
-    if (state is ProductSuccess) {
-      final current = state as ProductSuccess;
+    if (state.status == ProductStatus.success) {
+      final current = state;
       emit(current.copyWith(selectedCategory: value));
     }
   }
 
   void changeFormCategory(Category? category) {
     selectedCategory = category;
-    emit(ProductFormChanged());
+    emit(state.copyWith(status: ProductStatus.formChanged));
   }
 
   void updateDataController(Product product) {
     currentId = product.id;
+    selectedCategory = product.category;
     nameProductController.text = product.name;
     codeProductController.text = product.code;
     priceProductController.text = product.price.toString();
@@ -100,48 +110,57 @@ class ProductCubit extends Cubit<ProductState> {
     imageProductController.text = "";
   }
 
-  void loadCategoriesList() async {
-    emit(ProductLoading());
+  Future<void> loadCategoriesList() async {
+    emit(state.copyWith(status: ProductStatus.loading));
     try {
       categories = await _getCategoryUseCase(const NoParams());
-      emit(ProductCategorySuccess());
+      emit(state.copyWith(status: ProductStatus.success));
     } on UnauthorizedException {
-      emit(ProductUnauthorized());
+      emit(state.copyWith(status: ProductStatus.unauthorized));
     } catch (e) {
-      emit(ProductFailed(e.toString()));
+      emit(
+        state.copyWith(
+          status: ProductStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
-  void loadProductLists({int? selectedCategoryId}) async {
-    emit(ProductLoading());
+  Future<void> loadProductLists({int? selectedCategoryId}) async {
+    emit(state.copyWith(status: ProductStatus.loading));
+    // Lưu lại category đang lọc để dùng khi load thêm trang
+    _filterCategoryId = selectedCategoryId;
     try {
       _page = 1;
       _hasMore = true;
       final productsList = await _getProductUseCase(
-        GetProductParams(page: _page, limit: _limit),
+        GetProductParams(
+          page: _page,
+          limit: _limit,
+          categoryId: _filterCategoryId,
+        ),
       );
-      if (productsList.isEmpty) {
-        emit(ProductEmpty(selectedCategory: selectedCategory));
-        return;
-      }
       _products = productsList;
-      if (selectedCategoryId != null) {
-        _products = _products.where((e) {
-          return e.category.id == selectedCategoryId;
-        }).toList();
-        if (_products.isEmpty) {
-          emit(ProductEmpty(selectedCategory: selectedCategory));
-          return;
-        }
-      }
       if (productsList.length < _limit) {
         _hasMore = false;
       }
-      emit(ProductSuccess(_products, selectedCategory: selectedCategory));
+      emit(
+        state.copyWith(
+          status: ProductStatus.success,
+          productList: List.from(_products),
+          selectedCategory: selectedCategory,
+        ),
+      );
     } on UnauthorizedException {
-      emit(ProductUnauthorized());
+      emit(state.copyWith(status: ProductStatus.unauthorized));
     } catch (e) {
-      emit(ProductFailed(e.toString()));
+      emit(
+        state.copyWith(
+          status: ProductStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
@@ -151,7 +170,11 @@ class ProductCubit extends Cubit<ProductState> {
     try {
       _page++;
       final productsList = await _getProductUseCase(
-        GetProductParams(page: _page, limit: _limit),
+        GetProductParams(
+          page: _page,
+          limit: _limit,
+          categoryId: _filterCategoryId,
+        ),
       );
       if (productsList.isEmpty) {
         _hasMore = false;
@@ -161,54 +184,74 @@ class ProductCubit extends Cubit<ProductState> {
           _hasMore = false;
         }
         emit(
-          ProductSuccess(
-            List.from(_products),
+          state.copyWith(
+            productList: List.from(_products),
             selectedCategory: selectedCategory,
           ),
         );
       }
     } on UnauthorizedException {
-      emit(ProductUnauthorized());
+      emit(state.copyWith(status: ProductStatus.unauthorized));
     } catch (e) {
-      emit(ProductFailed(e.toString()));
+      emit(
+        state.copyWith(
+          status: ProductStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     } finally {
       _isLoadingMore = false;
     }
   }
 
-  void addProduct(CreateProductionDto product) async {
-    emit(ProductAddLoading());
+  Future<void> addProduct(CreateProductionDto product) async {
+    emit(state.copyWith(status: ProductStatus.loading));
     try {
       await _addProductUseCase(product);
-      emit(ProductAddSuccess());
+      emit(state.copyWith(status: ProductStatus.success));
     } on UnauthorizedException {
-      emit(ProductUnauthorized());
+      emit(state.copyWith(status: ProductStatus.unauthorized));
     } catch (e) {
-      emit(ProductAddFailed(e.toString()));
+      emit(
+        state.copyWith(
+          status: ProductStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
   void removeProduct(int id) async {
-    emit(ProductLoading());
+    emit(state.copyWith(status: ProductStatus.loading));
     try {
       await _removeProductUseCase(id);
-      emit(ProductRemoveSuccess());
+      await loadProductLists();
     } on UnauthorizedException {
-      emit(ProductUnauthorized());
+      emit(state.copyWith(status: ProductStatus.unauthorized));
     } catch (e) {
-      emit(ProductRemoveFailed(e.toString()));
+      emit(
+        state.copyWith(
+          status: ProductStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
-  void updateProduct(UpdateProductionDto product) async {
-    emit(ProductUpdateLoading());
+  Future<void> updateProduct(UpdateProductionDto product) async {
+    emit(state.copyWith(status: ProductStatus.loading));
     try {
       await _updateProductUseCase(product);
-      emit(ProductUpdateSuccess());
+      emit(state.copyWith(status: ProductStatus.success));
     } on UnauthorizedException {
-      emit(ProductUnauthorized());
+      emit(state.copyWith(status: ProductStatus.unauthorized));
     } catch (e) {
-      emit(ProductUpdateFailed(e.toString()));
+      emit(
+        state.copyWith(
+          status: ProductStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 }

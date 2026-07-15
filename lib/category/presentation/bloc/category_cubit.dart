@@ -21,7 +21,9 @@ class CategoryCubit extends Cubit<CategoryState> {
     required this._getCategoryUsecase,
     required this._removeCategoryUseCase,
     required this._updateCategoryUseCase,
-  }) : super(CategoryInitial());
+  }) : super(CategoryInitial()) {
+    loadCategoriesList();
+  }
   bool isValidData(String? value) {
     final CategoryFormState formState;
     if (state is CategoryFormState) {
@@ -89,8 +91,7 @@ class CategoryCubit extends Cubit<CategoryState> {
       emit(CategoryRemoveSuccess());
     } on UnauthorizedException {
       emit(CategoryUnauthorized());
-    }
-    cacth(e) {
+    } catch (e) {
       final msg = e.toString().replaceAll("Exception: ", "");
       emit(CategoryFailedState(msg));
     }
