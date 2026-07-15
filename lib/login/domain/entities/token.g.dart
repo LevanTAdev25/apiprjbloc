@@ -16,7 +16,10 @@ class TokenAdapter extends TypeAdapter<Token> {
     final fields = <int, dynamic>{
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
-    return Token(token: fields[0] as String, status: fields[1] as int);
+    return Token(
+      token: fields[0] as String,
+      status: fields[1] as int,
+    );
   }
 
   @override

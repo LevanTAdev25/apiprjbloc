@@ -33,11 +33,11 @@ void initProductDependencies(GetIt sl) {
   );
   sl.registerFactory<ProductCubit>(
     () => ProductCubit(
-      addProductUseCase: sl<AddProductUseCase>(),
-      getProductUseCase: sl<GetProductUseCase>(),
-      updateProductUseCase: sl<UpdateProductUseCase>(),
-      removeProductUseCase: sl<RemoveProductUseCase>(),
-      getCategoryUseCase: sl<GetCategoryUseCase>(),
+      sl<AddProductUseCase>(),
+      sl<GetProductUseCase>(),
+      sl<UpdateProductUseCase>(),
+      sl<RemoveProductUseCase>(),
+      sl<GetCategoryUseCase>(),
     ),
   );
 }

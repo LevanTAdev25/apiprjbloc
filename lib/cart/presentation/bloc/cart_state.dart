@@ -1,20 +1,33 @@
 import 'package:testapiprj/cart/domain/entities/cart.dart';
 
-sealed class CartState {}
+enum CartStatus { initial, loading, success, empty, failure }
 
-class CartInitial extends CartState {}
-
-class Cartloading extends CartState {}
-
-class CartSuccess extends CartState {
-  final List<Cart> cartList;
+class CartState {
+  final CartStatus status;
+  final List<Cart>? cartList;
   final int totalQuantity;
-  CartSuccess(this.cartList, {this.totalQuantity = 0});
-}
-
-class CartEmpty extends CartState {}
-
-class CartFailed extends CartState {
-  final String message;
-  CartFailed(this.message);
+  final double totalPrice;
+  final String errorMessage;
+  CartState({
+    required this.status,
+    this.cartList,
+    this.totalQuantity = 0,
+    this.totalPrice = 0,
+    this.errorMessage = "",
+  });
+  CartState copyWith({
+    CartStatus? status,
+    List<Cart>? cartList,
+    int? totalQuantity,
+    double? totalPrice,
+    String? errorMessage,
+  }) {
+    return CartState(
+      status: status ?? this.status,
+      cartList: cartList ?? this.cartList,
+      totalQuantity: totalQuantity ?? this.totalQuantity,
+      totalPrice: totalPrice ?? this.totalPrice,
+      errorMessage: errorMessage ?? this.errorMessage,
+    );
+  }
 }

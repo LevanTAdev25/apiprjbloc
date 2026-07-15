@@ -1,71 +1,42 @@
 import 'package:testapiprj/category/domain/entities/category.dart';
 import 'package:testapiprj/product/domain/entities/product.dart';
 
-sealed class ProductState {}
+enum ProductStatus {
+  initial,
+  loading,
+  success,
+  failure,
+  unauthorized,
+  empty,
+  formChanged,
+}
 
-class ProductInitial extends ProductState {}
+const _sentinel = Object();
 
-class ProductLoading extends ProductState {}
-
-class ProductSuccess extends ProductState {
-  final List<Product> productList;
+class ProductState {
+  final ProductStatus status;
+  final List<Product>? productList;
   final Category? selectedCategory;
-
-  ProductSuccess(this.productList, {this.selectedCategory});
-  ProductSuccess copyWith({
+  final String errorMessage;
+  ProductState({
+    required this.status,
+    this.productList,
+    this.selectedCategory,
+    this.errorMessage = "",
+  });
+  ProductState copyWith({
+    ProductStatus? status,
     List<Product>? productList,
-    Object? selectedCategory = _noValue,
+    Object? selectedCategory = _sentinel,
+    String? errorMessage,
   }) {
-    return ProductSuccess(
-      productList ?? this.productList,
-      selectedCategory: selectedCategory == _noValue
+    return ProductState(
+      status: status ?? this.status,
+      productList: productList ?? this.productList,
+      selectedCategory: selectedCategory == _sentinel
           ? this.selectedCategory
           : selectedCategory as Category?,
+      errorMessage: errorMessage ?? this.errorMessage,
     );
   }
 }
-
-const _noValue = Object();
-
-class ProductEmpty extends ProductState {
-  final Category? selectedCategory;
-  ProductEmpty({this.selectedCategory});
-}
-
-class ProductFormChanged extends ProductState {}
-
-class ProductAddLoading extends ProductState {}
-
-class ProductAddSuccess extends ProductState {}
-
-class ProductAddFailed extends ProductState {
-  final String message;
-  ProductAddFailed(this.message);
-}
-
-class ProductRemoveLoading extends ProductState {}
-
-class ProductRemoveSuccess extends ProductState {}
-
-class ProductRemoveFailed extends ProductState {
-  final String message;
-  ProductRemoveFailed(this.message);
-}
-
-class ProductUpdateLoading extends ProductState {}
-
-class ProductUpdateSuccess extends ProductState {}
-
-class ProductUpdateFailed extends ProductState {
-  final String message;
-  ProductUpdateFailed(this.message);
-}
-
-class ProductUnauthorized extends ProductState {}
-
-class ProductFailed extends ProductState {
-  final String? message;
-  ProductFailed(this.message);
-}
-
-class ProductCategorySuccess extends ProductState {}

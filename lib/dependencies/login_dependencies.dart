@@ -36,9 +36,9 @@ Future<void> initLoginDependencies(GetIt sl) async {
   );
   sl.registerFactory(
     () => LoginCubit(
-      loginUseCase: sl<LoginUseCase>(),
-      checkLoginUseCase: sl<CheckLoginUseCase>(),
-      logoutUseCase: sl<LogoutUseCase>(),
+      sl<LoginUseCase>(),
+      sl<CheckLoginUseCase>(),
+      sl<LogoutUseCase>(),
     ),
   );
 }

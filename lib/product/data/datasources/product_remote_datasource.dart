@@ -72,7 +72,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
         queryParameters: {
           "page": page,
           "limit": limit,
-          if (categoryId != null) "categrory_id": categoryId,
+          if (categoryId != null) "category_id": categoryId,
         },
       );
 

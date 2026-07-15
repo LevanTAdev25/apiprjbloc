@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import 'package:testapiprj/cart/data/models/cart_model.dart';
-
+import 'package:testapiprj/cart/domain/entities/cart.dart';
 import 'package:testapiprj/cart/presentation/bloc/cart_cubit.dart';
 import 'package:testapiprj/cart/presentation/bloc/cart_state.dart';
 import 'package:testapiprj/cart/presentation/pages/cart_page.dart';
-
 import 'package:testapiprj/category/domain/entities/category.dart';
-import 'package:testapiprj/category/presentation/bloc/category_cubit.dart';
 import 'package:testapiprj/login/presentation/bloc/login_cubit.dart';
 import 'package:testapiprj/login/presentation/page/login_page.dart';
 import 'package:testapiprj/product/presentation/bloc/product_cubit.dart';
@@ -29,28 +25,24 @@ class ProductListPage extends StatelessWidget {
         actions: [
           BlocBuilder<CartCubit, CartState>(
             builder: ((context, state) {
-              if (state is CartSuccess) {
-                return Badge(
-                  label: Text("${state.totalQuantity}"),
-                  isLabelVisible: true,
-                  child: IconButton(
-                    onPressed: () {
-                      final cartCubit = context.read<CartCubit>();
-                      cartCubit.getCartList();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => BlocProvider.value(
-                            value: cartCubit,
-                            child: CartPage(),
-                          ),
+              return Badge(
+                label: Text("${state.totalQuantity}"),
+                isLabelVisible: true,
+                child: IconButton(
+                  onPressed: () {
+                    final cartCubit = context.read<CartCubit>();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => BlocProvider.value(
+                          value: cartCubit,
+                          child: CartPage(),
                         ),
-                      );
-                    },
-                    icon: Icon(Icons.shopping_cart),
-                  ),
-                );
-              }
-              return Text("Dang tai du lieu");
+                      ),
+                    );
+                  },
+                  icon: Icon(Icons.shopping_cart),
+                ),
+              );
             }),
           ),
         ],
@@ -59,11 +51,10 @@ class ProductListPage extends StatelessWidget {
         children: [
           BlocBuilder<ProductCubit, ProductState>(
             buildWhen: (previous, current) =>
-                current is ProductLoading ||
-                current is ProductSuccess ||
-                current is ProductEmpty ||
-                current is ProductFailed ||
-                current is ProductCategorySuccess,
+                current.status == ProductStatus.loading ||
+                current.status == ProductStatus.success ||
+                current.status == ProductStatus.failure ||
+                current.status == ProductStatus.formChanged,
             builder: (context, state) {
               final categories = context.read<ProductCubit>().categories;
               return Container(
@@ -75,9 +66,7 @@ class ProductListPage extends StatelessWidget {
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<Category?>(
-                    value: state is ProductSuccess
-                        ? state.selectedCategory
-                        : state is ProductEmpty
+                    value: state.status == ProductStatus.success
                         ? state.selectedCategory
                         : null,
                     isExpanded: true,
@@ -111,7 +100,7 @@ class ProductListPage extends StatelessWidget {
           Expanded(
             child: BlocListener<ProductCubit, ProductState>(
               listener: (context, state) {
-                if (state is ProductUnauthorized) {
+                if (state.status == ProductStatus.unauthorized) {
                   context.read<LoginCubit>().logout();
                   Navigator.pushAndRemoveUntil(
                     context,
@@ -119,26 +108,24 @@ class ProductListPage extends StatelessWidget {
                     (_) => false,
                   );
                 }
-                if (state is ProductRemoveSuccess) {
-                  context.read<ProductCubit>().loadProductLists();
-                }
-                if (state is ProductRemoveFailed) {
+
+                if (state.status == ProductStatus.failure) {
                   ScaffoldMessenger.of(context)
                     ..removeCurrentSnackBar()
-                    ..showSnackBar((SnackBar(content: Text(state.message))));
+                    ..showSnackBar(
+                      (SnackBar(content: Text(state.errorMessage))),
+                    );
                 }
               },
               child: BlocBuilder<ProductCubit, ProductState>(
                 buildWhen: (previous, current) =>
-                    current is ProductLoading ||
-                    current is ProductSuccess ||
-                    current is ProductFailed ||
-                    current is ProductEmpty ||
-                    current is ProductInitial,
+                    current.status == ProductStatus.loading ||
+                    current.status == ProductStatus.success ||
+                    current.status == ProductStatus.failure,
                 builder: (context, state) {
-                  if (state is ProductLoading) {
+                  if (state.status == ProductStatus.loading) {
                     return const Center(child: CircularProgressIndicator());
-                  } else if (state is ProductEmpty) {
+                  } else if (state.status == ProductStatus.empty) {
                     return Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -156,7 +143,7 @@ class ProductListPage extends StatelessWidget {
                         ],
                       ),
                     );
-                  } else if (state is ProductSuccess) {
+                  } else if (state.status == ProductStatus.success) {
                     final products = state.productList;
                     return RefreshIndicator(
                       onRefresh: () async {
@@ -167,7 +154,7 @@ class ProductListPage extends StatelessWidget {
                             .read<ProductCubit>()
                             .scrollController,
                         padding: EdgeInsets.only(bottom: 80),
-                        itemCount: products.length,
+                        itemCount: products!.length,
                         itemBuilder: (context, index) {
                           return Card(
                             elevation: 4,
@@ -239,12 +226,14 @@ class ProductListPage extends StatelessWidget {
                                     icon: Icon(Icons.add_shopping_cart),
                                     onPressed: () {
                                       context.read<CartCubit>().addToCart(
-                                        CartModel(
+                                        Cart(
                                           id: products[index].id,
                                           name: products[index].name,
                                           price: products[index].price,
                                           category: products[index].category,
                                           image: products[index].image,
+                                          stock: products[index].stock,
+                                          quantity: 1,
                                         ),
                                       );
                                     },
@@ -256,8 +245,8 @@ class ProductListPage extends StatelessWidget {
                         },
                       ),
                     );
-                  } else if (state is ProductFailed) {
-                    return Center(child: Text(state.message!));
+                  } else if (state.status == ProductStatus.failure) {
+                    return Center(child: Text(state.errorMessage));
                   }
                   return const Center(child: Text("Không có sản phẩm nào"));
                 },

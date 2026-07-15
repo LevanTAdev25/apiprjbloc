@@ -12,7 +12,6 @@ import 'package:testapiprj/product/presentation/bloc/product_cubit.dart';
 class FormLogin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
     return Column(
       children: [
         const Text("Tai khoan"),
@@ -84,7 +83,8 @@ class LoginPage extends StatelessWidget {
           Expanded(
             child: BlocConsumer<LoginCubit, LoginState>(
               listener: (context, state) {
-                if (state is LoginSuccess || state is IsLoggedIn) {
+                if (state.status == LoginStatus.success ||
+                    state.status == LoginStatus.isLoggedIn) {
                   Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
                       builder: (context) => MultiBlocProvider(
@@ -92,9 +92,7 @@ class LoginPage extends StatelessWidget {
                           BlocProvider<BottomTabBarCubit>(
                             create: (context) => sl<BottomTabBarCubit>(),
                           ),
-                          BlocProvider.value(
-                            value: context.read<LoginCubit>(),
-                          ),
+                          BlocProvider.value(value: context.read<LoginCubit>()),
                         ],
                         child: HomeScreen(),
                       ),
@@ -102,14 +100,14 @@ class LoginPage extends StatelessWidget {
                   );
                 }
 
-                if (state is LoginFailed) {
+                if (state.status == LoginStatus.failure) {
                   ScaffoldMessenger.of(
                     context,
-                  ).showSnackBar(SnackBar(content: Text(state.message)));
+                  ).showSnackBar(SnackBar(content: Text(state.errorMessage)));
                 }
               },
               builder: (context, state) {
-                if (state is LoginLoading) {
+                if (state.status == LoginStatus.loading) {
                   return const Center(child: CircularProgressIndicator());
                 }
                 return FormLogin();

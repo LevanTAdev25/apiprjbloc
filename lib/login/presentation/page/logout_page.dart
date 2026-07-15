@@ -11,7 +11,7 @@ class LogoutPage extends StatelessWidget {
       appBar: AppBar(title: const Text("Thông tin cá nhân")),
       body: BlocListener<LoginCubit, LoginState>(
         listener: (context, state) {
-          if (state is LoginInitial) {
+          if (state.status == LoginStatus.initial) {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (context) => LoginPage()),
